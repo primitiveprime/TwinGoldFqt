@@ -1,0 +1,45 @@
+name: Conditional Lean audit
+on:
+  push:
+    branches:
+      - research/lean-conditional-audit
+      - research/lean-euler-signed-box
+      - research/lean-pellet-full
+      - research/lean-fiber-pointwise
+      - research/lean-fiber-specialization
+      - research/lean-goldbach-short
+      - research/lean-integrated-goldbach
+      - research/lean-goldbach-assembly
+      - research/lean-goldbach-long
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Independent finite arithmetic enumeration
+        run: |
+          python3 lean-audit/crt_check.py
+          python3 lean-audit/local_means_check.py
+          node lean-audit/resultant_check.js
+          python3 lean-audit/euler_uniform_check.py
+          node lean-audit/pellet_extension_check.js
+          node lean-audit/fiber_pointwise_check.js
+          node lean-audit/fiber_specialization_check.js
+          node lean-audit/goldbach_long_check.js
+          python3 lean-audit/gate_check.py
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      - name: Recheck proof modules and expose axiom dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          modules=(Pole Bounds Arithmetic Correspondence Progression Absorption PropositionOne MissingWeight TraceInterfaces BinomialTail LongDivisor DerivativeFibers SquareCongruence SmallFactors CRTCounting DegreeBins Factorization DerivativeNumerator LocalMeans ResidueCharacters CompleteProduct ArithmeticTail PelletResultant ResultantNormalization DivisorAssembly MeanTail PrimePairs ShortTail EulerTail LongReindex TotientCRT ConcreteLong FiberRealization EulerArithmetic SingularConvergence GoldbachTransport NormResultant EulerMajorant EulerDecay EulerBoxes EulerEvaluation EulerValueBox PelletCycles NormRootBridge NormRootProduct PelletDescent PelletLocalTransport FiberPointwise FiberSpecialization GoldbachShort GoldbachEuler GoldbachAssembly GoldbachLong GoldbachFiber GoldbachIntegration CharacterComparison ProgressionRange UniformPositivity ComparisonRoute StatementAudit GateDeletion OddSupport AveragedSplit AveragedExceptions AveragedBound AveragedClasses AveragedAssembly ExpansionSlice ExpansionGates ExpansionLocal ExpansionProduct ExpansionWeight ExpansionAssembly)
+          python3 lean-audit/check_coverage.py "${modules[@]}"
+          lake build
+          bash lean-audit/recheck_modules.sh "$(mktemp -d)" "${modules[@]}"
